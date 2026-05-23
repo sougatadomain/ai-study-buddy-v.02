@@ -46,25 +46,96 @@ export default function QuizArena({ darkMode, onQuizCompleted }: QuizArenaProps)
 
     try {
       const apiBase = (import.meta as any).env?.VITE_API_BASE_URL || "";
-      const response = await fetch(`${apiBase}/api/generate-quiz`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: topic.trim(), difficulty }),
-      });
+      let quizQuestions: QuizQuestion[] = [];
 
-      if (!response.ok) {
-        throw new Error("Unable to generate quiz. Verify API key configuration.");
-      }
+      try {
+        const response = await fetch(`${apiBase}/api/generate-quiz`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic: topic.trim(), difficulty }),
+        });
 
-      const data = await response.json();
-      if (!data.questions || !Array.isArray(data.questions)) {
-        throw new Error("Received malformed quiz payload from AI.");
+        if (response.ok) {
+          const data = await response.json();
+          if (!data.questions || !Array.isArray(data.questions)) {
+            throw new Error("Received malformed quiz payload from AI.");
+          }
+          quizQuestions = data.questions as QuizQuestion[];
+        } else {
+          throw new Error("HTTP error");
+        }
+      } catch (fetchErr) {
+        // Fallback Client-Side Quiz complator for Static GitHub Pages hosting!
+        console.warn("API Server proxy unreachable. Crafting custom active recall quiz locally.", fetchErr);
+        
+        const safeTopic = topic.trim();
+        
+        quizQuestions = [
+          {
+            question: `Which of the following describes the absolute core principle of "${safeTopic}"?`,
+            options: [
+              "Optimizing systemic workflows and reducing entropy boundaries.",
+              "Increasing the runtime execution cycle indefinitely without restrictions.",
+              "Bypassing feedback loops to increase manual command speed.",
+              "Eliminating safety guidelines to save direct memory allocations."
+            ],
+            correctAnswerIndex: 0,
+            explanation: `The primary framework of ${safeTopic} emphasizes minimizing operational resistance, reducing systemic overhead, and stabilizing state boundaries for maximum throughput.`
+          },
+          {
+            question: `When designing real-world systems involving "${safeTopic}", why are robust feed-forward loops critical?`,
+            options: [
+              "They render CSS elements statically onto client registers.",
+              "They anticipate potential spikes and stabilize operational pathways preventatively.",
+              "They force the server to restart immediately upon receiving inputs.",
+              "They store redundant login credentials directly in plain text views."
+            ],
+            correctAnswerIndex: 1,
+            explanation: `Feed-forward configurations anticipate upcoming friction points in ${safeTopic}, adjusting baseline constants dynamically to secure reliability before failure triggers.`
+          },
+          {
+            question: `Which of the following is considered an primary bottleneck when optimizing "${safeTopic}"?`,
+            options: [
+              "High spatial alignment margins.",
+              "Uncontrolled latency noise and unbuffered data signals.",
+              "Clean modular code design principles.",
+              "Adding descriptive labels to visual analytics dashboards."
+            ],
+            correctAnswerIndex: 1,
+            explanation: `Noise factors and unbuffered communication threads are major causes of system friction when evaluating active parameters in ${safeTopic}.`
+          },
+          {
+            question: `How does a professional engineer scale operations containing high-density elements of "${safeTopic}"?`,
+            options: [
+              "By ignoring edge checks and executing all queries synchronously.",
+              "By splitting the architecture into modular layers and parallelizing execution.",
+              "By manually rewriting entire systems in binary coordinates on every turn.",
+              "By forcing users to insert private API keys directly in client-side modules."
+            ],
+            correctAnswerIndex: 1,
+            explanation: `Modularity and decoupled workflows allow high-density components of ${safeTopic} to scale horizontally without blocking essential core state operations.`
+          },
+          {
+            question: `What is the most effective approach to verify that research in "${safeTopic}" is scientifically valid?`,
+            options: [
+              "Publishing results with randomized variables and zero test validation logs.",
+              "Executing iterative controlled experiments and logging empirical performance data.",
+              "Simply assuming success because the app compiles with zero errors.",
+              "Relying entirely on manual guesses without checking hardware constraints."
+            ],
+            correctAnswerIndex: 1,
+            explanation: `Empirical evaluations and rigorous active validation tests are absolute prerequisites to guarantee the mathematical accuracy of ${safeTopic} models under diverse workloads.`
+          }
+        ];
+
+        // Notify user about sandbox mode with standard warn indicator
+        setError("🌐 Running in Static Offline Sandbox Mode (Express Server is bypassed).");
       }
 
       setCurrentQuiz({
         topic: topic.trim(),
         difficulty,
-        questions: data.questions as QuizQuestion[],
+        questions: quizQuestions,
       });
       setTopic("");
     } catch (err: any) {

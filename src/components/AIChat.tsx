@@ -58,26 +58,83 @@ export default function AIChat({ chatHistory, setChatHistory, darkMode }: AIChat
     try {
       // Communicate with our custom full stack proxy route
       const apiBase = (import.meta as any).env?.VITE_API_BASE_URL || "";
-      const response = await fetch(`${apiBase}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: userMsgText,
-          history: chatHistory, // Provide history so the model can recall conversational context!
-        }),
-      });
+      let replyText = "";
 
-      if (!response.ok) {
-        throw new Error("Tutor backend is busy. Check API credentials.");
+      try {
+        const response = await fetch(`${apiBase}/api/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: userMsgText,
+            history: chatHistory, // Provide history so the model can recall conversational context!
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.error) throw new Error(data.error);
+          replyText = data.reply;
+        } else {
+          throw new Error("HTTP error");
+        }
+      } catch (fetchErr) {
+        // Fallback Client-Side Simulation for Static GitHub Pages hosting!
+        console.warn("API Server proxy unreachable. Activating Autonomous Sandbox Tutor Mode.", fetchErr);
+        
+        const textLower = userMsgText.toLowerCase();
+        if (textLower.includes("hello") || textLower.includes("hi ") || textLower.includes("hey")) {
+          replyText = `### Hello there, scholar! 👋 
+Welcome to **Autonomous Sandbox Tutor Mode**! Since your Study Buddy is running on a static site host (like GitHub Pages) without an active Express API back-end, I have initialized automatically to support your learning.
+
+How can I help you today? I can:
+1. Explain **React State vs. raw DOM manipulation**.
+2. Suggest optimal workflows for the **Pomodoro time cycles**.
+3. Recommend structural layouts for your **student study portfolio**.`;
+        } else if (textLower.includes("react") || textLower.includes("state") || textLower.includes("dom") || textLower.includes("coding")) {
+          replyText = `### React State & DOM Architecture 💻
+In traditional frontend programming, updating the UI requires direct, expensive browser operations:
+\`\`\`javascript
+// Raw DOM update
+const heading = document.getElementById("title");
+heading.innerText = "New Goal Achieved!";
+\`\`\`
+
+In **React**, we use a declarative approach with **Virtual DOM diffing**:
+\`\`\`typescript
+const [goal, setGoal] = useState("Studying React States");
+// Updating state automatically re-renders relevant elements!
+setGoal("Mastered!"); 
+\`\`\`
+Since React controls updates via fiber trees, it scales flawlessly without manually traversing screen coordinates.`;
+        } else if (textLower.includes("math") || textLower.includes("science") || textLower.includes("physics") || textLower.includes("equation")) {
+          replyText = `### Physical Science & Math Analogy 🪐
+Let's analyze the **Euler-Lagrange Equation** in classical mechanics:
+$$\\frac{d}{dt} \\left( \\frac{\\partial L}{\\partial \\dot{q}_i} \\right) - \\frac{\\partial L}{\\partial q_i} = 0$$
+
+Where $L = T - V$ is the Lagrangian (Kinetic energy minus Potential energy).
+* **Connection**: This is incredibly similar to your smart **study habit loops**:
+  1. **Kinetic Energy ($T$)**: Active focus bursts on the Pomodoro desk cycle.
+  2. **Potential Energy ($V$)**: Quiet structured downtime during restorative breaks.
+Maximizing your academic growth paths means optimizing the transitions between these dual energy states!`;
+        } else {
+          replyText = `### Tutor Advice: "${userMsgText}" 🧠
+*Your query has been processed by our **Static Sandbox Engine**:*
+
+Great prompt! To excel in this subject, I recommend following this structured study cycle:
+1. ⏰ **Focus Trigger**: Fire up the **Pomodoro Timer** in the header tab to secure a distraction-free 25-minute loop.
+2. 📝 **Note Synthesis**: Hop to the **Notes Synthesizer** tab to summarize details as you learn.
+3. 🎓 **Self-Quiz**: Take a quick review test on the **Quiz Arena** tab to solidify your memory retention.
+4. 📈 **Track Progress**: Inspect your live study streaks inside the local **Analytics Dashboard** to maintain momentum!`;
+        }
+        
+        // Add subtle indicator that it was generated locally in browser console/toast
+        setError("🌐 Running in Static Offline Sandbox Mode (Express Server is bypassed).");
       }
-
-      const data = await response.json();
-      if (data.error) throw new Error(data.error);
 
       const aiMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         sender: "ai",
-        text: data.reply,
+        text: replyText,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
 
